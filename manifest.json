@@ -1,8 +1,7 @@
 {
   "name": "Überstunden Rechner",
-  "short_name": "Überstunden Rechner",
+  "short_name": "Dragon",
   "description": "Überstunden Rechner",
-  "start_url": "/",
   "display": "standalone",
   "background_color": "#1a2332",
   "theme_color": "#1a2332",
