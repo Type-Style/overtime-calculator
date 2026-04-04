@@ -11,6 +11,9 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
+    - name: Remove unwanted folders
+      run: rm -rf .git .github
+
     - name: Upload ftp
       uses: airvzxf/ftp-deployment-action@latest
       with:
