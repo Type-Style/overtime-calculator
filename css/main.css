@@ -139,9 +139,9 @@ h1 {
 }
 
 .collapsible-content {
-    max-height: 500px;
+    max-height: 1200px;
     overflow: hidden;
-    transition: max-height 0.3s ease;
+    transition: max-height 0.4s ease;
 }
 
 .collapsible-content.collapsed {
@@ -216,6 +216,22 @@ label.compact-label {
     background: rgba(102, 181, 255, 0.15);
     color: var(--offline-color);
     border: 1px solid rgba(102, 181, 255, 0.3);
+}
+
+.field-hint {
+    font-size: 13px;
+    font-style: italic;
+    color: var(--label-light);
+    opacity: 0.75;
+    margin-bottom: 8px;
+    margin-top: -4px;
+    line-height: 1.4;
+}
+
+@media (prefers-color-scheme: dark) {
+    .field-hint {
+        color: var(--label-dark);
+    }
 }
 
 .time-input-group {
@@ -421,6 +437,194 @@ button:active {
     display: block;
 }
 
+/* ── Month / Year selects ─────────────────────────────── */
+.month-year-group {
+    display: flex;
+    gap: 12px;
+}
+
+select {
+    flex: 1;
+    padding: 16px;
+    font-size: 20px;
+    border: 2px solid var(--border-light);
+    border-radius: 12px;
+    background: var(--input-bg-light);
+    color: var(--text-light);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    appearance: auto;
+    cursor: pointer;
+}
+
+select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(102, 181, 255, 0.2);
+}
+
+select:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+    border-color: var(--border-light);
+    border-style: dashed;
+    color: var(--label-light);
+    background: repeating-linear-gradient(
+        135deg,
+        var(--input-bg-light),
+        var(--input-bg-light) 6px,
+        var(--bg-light) 6px,
+        var(--bg-light) 12px
+    );
+    pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    select {
+        border-color: var(--border-dark);
+        background: var(--input-bg-dark);
+        color: var(--text-dark);
+    }
+
+    select:disabled {
+        border-color: var(--border-dark);
+        color: var(--label-dark);
+        background: repeating-linear-gradient(
+            135deg,
+            var(--input-bg-dark),
+            var(--input-bg-dark) 6px,
+            var(--bg-dark) 6px,
+            var(--bg-dark) 12px
+        );
+    }
+}
+
+/* ── History section (inside Basiskonfiguration) ─────── */
+.history-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+@media (prefers-color-scheme: dark) {
+    .history-section {
+        border-top-color: var(--border-dark);
+    }
+}
+
+.history-total {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--label-light);
+    margin-bottom: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .history-total {
+        color: var(--label-dark);
+    }
+}
+
+.history-overtime-positive {
+    color: var(--api-color);
+}
+
+.history-overtime-negative {
+    color: #fc8181;
+}
+
+.history-months {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.history-month-group {
+    margin-bottom: 8px;
+}
+
+.history-month-header {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--label-light);
+    margin-bottom: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .history-month-header {
+        color: var(--label-dark);
+    }
+}
+
+.history-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--label-light);
+    padding: 3px 0 3px 10px;
+    border-left: 2px solid var(--border-light);
+    margin-bottom: 2px;
+    gap: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+    .history-entry {
+        color: var(--label-dark);
+        border-left-color: var(--border-dark);
+    }
+}
+
+.history-entry-date {
+    flex-shrink: 0;
+    opacity: 0.7;
+}
+
+.history-entry-hours {
+    flex: 1;
+    text-align: center;
+    opacity: 0.85;
+}
+
+.history-entry-overtime {
+    flex-shrink: 0;
+    font-weight: 700;
+}
+
+/* ── Graph card ──────────────────────────────────────── */
+.graph-svg {
+    width: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.graph-gridline {
+    stroke: var(--border-light);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+}
+
+.graph-baseline {
+    stroke: var(--label-light);
+    stroke-width: 1.5;
+}
+
+.graph-label,
+.graph-xlabel {
+    fill: var(--label-light);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.graph-total-label {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 700;
+}
+
+@media (prefers-color-scheme: dark) {
+    .graph-gridline { stroke: var(--border-dark); }
+    .graph-baseline { stroke: var(--label-dark); }
+    .graph-label, .graph-xlabel { fill: var(--label-dark); }
+}
+
+/* ── Responsive adjustments ──────────────────────────── */
 @media (max-width: 600px) {
     body {
         padding: 12px;
