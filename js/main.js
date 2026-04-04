@@ -38,6 +38,7 @@ const germanMonthsShort = [
 // ── State ─────────────────────────────────────────────────────────────────────
 let workdaysSource = 'offline';
 let currentCalculatedWorkdays = 0;
+let currentHolidays = 0;
 let lastCalculatedOvertime = null;
 
 // ── Utility helpers ───────────────────────────────────────────────────────────
@@ -54,6 +55,15 @@ function hoursMinutesToDecimal(hours, minutes) {
 
 function isHalfDay(dateString) {
     return dateString.endsWith('-12-24') || dateString.endsWith('-12-31');
+}
+
+// toISOString() converts to UTC which shifts the date in non-UTC timezones.
+// Use local year/month/day to avoid this.
+function toLocalDateString(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 function formatGermanDate(timestamp) {
@@ -121,21 +131,30 @@ function calculateWorkdaysOffline(year, month, mode = 'fullMonth') {
     }
 
     let workdays = 0;
+    let holidays = 0;
     let current  = new Date(startDate);
     while (current <= endDate) {
         const dow        = current.getDay();
-        const dateString = current.toISOString().split('T')[0];
+        const dateString = toLocalDateString(current);
         if (dow >= 1 && dow <= 5) {
             const holiday = germanHolidays.find(h => h.date === dateString);
             if (!holiday) {
-                workdays += isHalfDay(dateString) ? 0.5 : 1;
+                if (isHalfDay(dateString)) {
+                    workdays += 0.5;
+                    holidays += 0.5;
+                } else {
+                    workdays += 1;
+                }
             } else if (!holiday.fullDay) {
                 workdays += 0.5;
+                holidays += 0.5;
+            } else {
+                holidays += 1;
             }
         }
         current.setDate(current.getDate() + 1);
     }
-    return workdays;
+    return { workdays, holidays };
 }
 
 async function fetchWorkdaysFromAPI(year, month, mode = 'fullMonth') {
@@ -157,25 +176,29 @@ async function fetchWorkdaysFromAPI(year, month, mode = 'fullMonth') {
         const response = await fetch(`https://feiertage-api.de/api/?jahr=${apiYear}&nur_land=HH`);
         if (!response.ok) throw new Error('API not available');
 
-        const holidays = await response.json();
+        const apiHolidays = await response.json();
         workdaysSource = 'api';
 
         let workdays = 0;
+        let holidays = 0;
         let current  = new Date(startDate);
         while (current <= endDate) {
             const dow        = current.getDay();
-            const dateString = current.toISOString().split('T')[0];
+            const dateString = toLocalDateString(current);
             if (dow >= 1 && dow <= 5) {
-                const isHoliday = Object.values(holidays).some(h => h.datum === dateString);
+                const isHoliday = Object.values(apiHolidays).some(h => h.datum === dateString);
                 if (isHalfDay(dateString)) {
                     workdays += 0.5;
-                } else if (!isHoliday) {
+                    holidays += 0.5;
+                } else if (isHoliday) {
+                    holidays += 1;
+                } else {
                     workdays += 1;
                 }
             }
             current.setDate(current.getDate() + 1);
         }
-        return workdays;
+        return { workdays, holidays };
     } catch (error) {
         console.log('API fetch failed, using offline calculation:', error.message);
         workdaysSource = 'offline';
@@ -186,15 +209,32 @@ async function fetchWorkdaysFromAPI(year, month, mode = 'fullMonth') {
 async function recalculateWorkdays() {
     const mode = getSelectedMode();
     const { year, month } = getSelectedMonthYear();
-    const calculated = await fetchWorkdaysFromAPI(year, month, mode);
-    currentCalculatedWorkdays = calculated;
-    document.getElementById('workdays').value = calculated;
-    updateWorkdaysLabel(calculated);
+    const { workdays, holidays } = await fetchWorkdaysFromAPI(year, month, mode);
+    currentCalculatedWorkdays = workdays;
+    currentHolidays = holidays;
+    document.getElementById('workdays').value = workdays;
+    document.getElementById('holidays').value = holidays;
+    updateWorkdaysLabel(workdays);
+    updateHolidaysLabel(holidays);
 }
 
 function updateWorkdaysLabel(calculatedValue) {
     const label        = document.getElementById('workdaysLabel');
     const currentValue = parseFloat(document.getElementById('workdays').value);
+    const isApi        = workdaysSource === 'api';
+
+    if (currentValue === calculatedValue) {
+        label.className   = `label-info ${workdaysSource}`;
+        label.textContent = `${isApi ? 'von API' : 'offline'}: ${calculatedValue}`;
+    } else {
+        label.className   = `label-info ${workdaysSource}`;
+        label.textContent = `${isApi ? 'API' : 'offline'}: ${calculatedValue}, überschrieben`;
+    }
+}
+
+function updateHolidaysLabel(calculatedValue) {
+    const label        = document.getElementById('holidaysLabel');
+    const currentValue = parseFloat(document.getElementById('holidays').value);
     const isApi        = workdaysSource === 'api';
 
     if (currentValue === calculatedValue) {
@@ -289,10 +329,13 @@ function renderHistory(history) {
                 const actualD = hoursToHoursMinutes(entry.actualHours);
                 const saved   = formatGermanDate(entry.savedAt);
 
+                const abbauStr   = entry.abbauTage   ? `&nbsp;(−${entry.abbauTage}T)` : '';
+                const holidayStr = entry.holidays     ? `&nbsp;(+${entry.holidays}F&thinsp;${entry.holidaysIncluded ? '☑' : '☐'})` : '';
+
                 html += `
                     <div class="history-entry">
                         <span class="history-entry-date">${saved}</span>
-                        <span class="history-entry-hours">${actualD.hours}h&nbsp;${actualD.minutes}min${entry.abbauTage ? `&nbsp;(−${entry.abbauTage}T)` : ''}</span>
+                        <span class="history-entry-hours">${actualD.hours}h&nbsp;${actualD.minutes}min${abbauStr}${holidayStr}</span>
                         <span class="history-entry-overtime ${cls}">${sign}${d.hours}h&nbsp;${d.minutes}min</span>
                     </div>`;
             });
@@ -430,10 +473,13 @@ async function loadConfig() {
 
     // Fetch workdays for the default selection
     const { year, month } = getSelectedMonthYear();
-    const calculated = await fetchWorkdaysFromAPI(year, month, getSelectedMode());
+    const { workdays: calculated, holidays: calcHolidays } = await fetchWorkdaysFromAPI(year, month, getSelectedMode());
     currentCalculatedWorkdays = calculated;
+    currentHolidays = calcHolidays;
     document.getElementById('workdays').value = calculated;
+    document.getElementById('holidays').value = calcHolidays;
     updateWorkdaysLabel(calculated);
+    updateHolidaysLabel(calcHolidays);
 
     renderGraph();
 }
@@ -451,12 +497,14 @@ function saveConfig() {
 
         historyEntry = {
             year,
-            month:       month + 1,   // store as 1-indexed
-            actualHours: hoursMinutesToDecimal(ah, am),
-            abbauTage:   parseFloat(document.getElementById('abbauTage').value) || 0,
-            overtime:    lastCalculatedOvertime,
-            hoursPerWeek: parseFloat(document.getElementById('hoursPerWeek').value) || 0,
-            savedAt:     Date.now()
+            month:            month + 1,   // store as 1-indexed
+            actualHours:      hoursMinutesToDecimal(ah, am),
+            abbauTage:        parseFloat(document.getElementById('abbauTage').value)     || 0,
+            holidays:         parseFloat(document.getElementById('holidays').value)      || 0,
+            holidaysIncluded: document.getElementById('holidaysIncluded').checked,
+            overtime:         lastCalculatedOvertime,
+            hoursPerWeek:     parseFloat(document.getElementById('hoursPerWeek').value)  || 0,
+            savedAt:          Date.now()
         };
 
         // Move overtime into carryover fields
@@ -469,6 +517,7 @@ function saveConfig() {
         document.getElementById('actualHours').value   = '';
         document.getElementById('actualMinutes').value = '';
         document.getElementById('abbauTage').value     = '';
+        document.getElementById('holidaysIncluded').checked = true;
         document.getElementById('resultBox').classList.remove('show');
     }
 
@@ -513,9 +562,11 @@ function calculate() {
         parseFloat(document.getElementById('actualHours').value)   || 0,
         parseFloat(document.getElementById('actualMinutes').value) || 0
     );
-    const hoursPerWeek = parseFloat(document.getElementById('hoursPerWeek').value) || 0;
-    const workdays     = parseFloat(document.getElementById('workdays').value)      || 0;
-    const abbauTage    = parseFloat(document.getElementById('abbauTage').value)     || 0;
+    const hoursPerWeek     = parseFloat(document.getElementById('hoursPerWeek').value) || 0;
+    const workdays         = parseFloat(document.getElementById('workdays').value)      || 0;
+    const abbauTage        = parseFloat(document.getElementById('abbauTage').value)     || 0;
+    const holidays         = parseFloat(document.getElementById('holidays').value)      || 0;
+    const holidaysIncluded = document.getElementById('holidaysIncluded').checked;
 
     if (hoursPerWeek <= 0 || workdays <= 0) {
         alert('Bitte gib gültige Werte für Sollarbeitszeit und Arbeitstage ein.');
@@ -523,7 +574,7 @@ function calculate() {
     }
 
     const hoursPerDay       = hoursPerWeek / 5;
-    const effectiveWorkdays = workdays + abbauTage;
+    const effectiveWorkdays = workdays + abbauTage + (holidaysIncluded ? holidays : 0);
     const expectedHours     = hoursPerDay * effectiveWorkdays;
     const overtime          = actualHours - expectedHours + carryover;
     lastCalculatedOvertime  = overtime;
@@ -542,13 +593,17 @@ function calculate() {
         ? `Freizeitausgleich: ${abbauTage} Tag${abbauTage !== 1 ? 'e' : ''} (−${hoursToHoursMinutes(abbauTage * hoursPerDay).hours}h ${hoursToHoursMinutes(abbauTage * hoursPerDay).minutes}min)<br>`
         : '';
 
+    const holidayLine = (holidays > 0 && holidaysIncluded)
+        ? `Feiertage eingerechnet: ${holidays} Tag${holidays !== 1 ? 'e' : ''} (+${hoursToHoursMinutes(holidays * hoursPerDay).hours}h ${hoursToHoursMinutes(holidays * hoursPerDay).minutes}min)<br>`
+        : '';
+
     document.getElementById('resultTime').textContent = `${sign}${hours} Stunden ${minutes} Minuten`;
     document.getElementById('resultDays').textContent = `(${sign}${days} Arbeitstage)`;
     document.getElementById('resultBreakdown').innerHTML = `
         <strong>Berechnung:</strong><br>
         Gearbeitete Stunden: ${actualDisplay.hours}h ${actualDisplay.minutes}min (${actualHours.toFixed(2)}h)<br>
         Sollstunden (${workdays} Arbeitstage × ${hoursPerDay.toFixed(2)}h): ${hoursToHoursMinutes(hoursPerDay * workdays).hours}h ${hoursToHoursMinutes(hoursPerDay * workdays).minutes}min<br>
-        ${abbauLine}Erwartete Stunden gesamt (${effectiveWorkdays} Tage): ${expectedDisplay.hours}h ${expectedDisplay.minutes}min (${expectedHours.toFixed(2)}h)<br>
+        ${abbauLine}${holidayLine}Erwartete Stunden gesamt (${effectiveWorkdays} Tage): ${expectedDisplay.hours}h ${expectedDisplay.minutes}min (${expectedHours.toFixed(2)}h)<br>
         Übertrag: ${carryoverDisplay.isNegative ? '-' : '+'}${carryoverDisplay.hours}h ${carryoverDisplay.minutes}min (${carryover >= 0 ? '+' : ''}${carryover.toFixed(2)}h)<br>
         <strong>Gesamt: ${sign}${hours}h ${minutes}min (${sign}${absOT.toFixed(2)}h)</strong>
     `;
@@ -577,6 +632,11 @@ window.addEventListener('load', () => {
 // Workdays manual override → update badge
 document.getElementById('workdays').addEventListener('input', function () {
     updateWorkdaysLabel(currentCalculatedWorkdays);
+});
+
+// Holidays manual override → update badge
+document.getElementById('holidays').addEventListener('input', function () {
+    updateHolidaysLabel(currentHolidays);
 });
 
 // ── Decimal-to-minutes convenience for hours inputs ───────────────────────────

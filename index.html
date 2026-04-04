@@ -97,28 +97,47 @@
                 </div>
             </div>
 
-            <div class="input-group">
-                <label for="workdays">
-                    Arbeitstage
-                    <span class="label-info api" id="workdaysLabel">von API: 5</span>
-                </label>
-                <div style="margin-bottom: 12px;">
-                    <label style="display: inline-flex; align-items: center; margin-right: 20px; font-weight: 500; cursor: pointer;">
-                        <input type="radio" name="workdaysMode" value="fullMonth" checked style="margin-right: 8px; cursor: pointer;">
-                        Ganzer Monat
-                    </label>
-                    <label style="display: inline-flex; align-items: center; font-weight: 500; cursor: pointer;">
-                        <input type="radio" name="workdaysMode" value="untilYesterday" style="margin-right: 8px; cursor: pointer;">
-                        Bis gestern
-                    </label>
-                </div>
-                <input type="number" id="workdays" min="0" step="0.5" placeholder="z.B. 10">
-            </div>
+            <div class="workdays-group">
+                <div class="workdays-group-label">Arbeitstage &amp; Feiertage</div>
 
-            <div class="input-group">
-                <label for="abbauTage">Freizeitausgleich (Tage)</label>
-                <p class="field-hint">Kein Urlaub oder Krankheitstage &mdash; nur Tage zum Überstundenabbau.</p>
-                <input type="number" id="abbauTage" min="0" step="0.5" placeholder="0">
+                <div class="input-group">
+                    <label for="workdays">
+                        Arbeitstage
+                        <span class="label-info api" id="workdaysLabel">von API: 5</span>
+                    </label>
+                    <div style="margin-bottom: 12px;">
+                        <label style="display: inline-flex; align-items: center; margin-right: 20px; font-weight: 500; cursor: pointer;">
+                            <input type="radio" name="workdaysMode" value="fullMonth" checked style="margin-right: 8px; cursor: pointer;">
+                            Ganzer Monat
+                        </label>
+                        <label style="display: inline-flex; align-items: center; font-weight: 500; cursor: pointer;">
+                            <input type="radio" name="workdaysMode" value="untilYesterday" style="margin-right: 8px; cursor: pointer;">
+                            Bis gestern
+                        </label>
+                    </div>
+                    <input type="number" id="workdays" min="0" step="0.5" placeholder="z.B. 10">
+                </div>
+
+                <div class="input-group">
+                    <label for="holidays">
+                        Feiertage
+                        <span class="label-info api" id="holidaysLabel">von API: 0</span>
+                    </label>
+                    <div class="holidays-row">
+                        <input type="number" id="holidays" min="0" step="0.5" placeholder="0">
+                        <label class="holidays-checkbox-label">
+                            <input type="checkbox" id="holidaysIncluded" checked>
+                            einrechnen
+                        </label>
+                    </div>
+                    <p class="field-hint">Wenn aktiviert, werden Feiertage zu den Arbeitstagen addiert.</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="abbauTage">Freizeitausgleich (Tage)</label>
+                    <p class="field-hint">Kein Urlaub oder Krankheitstage &mdash; nur Tage zum Überstundenabbau.</p>
+                    <input type="number" id="abbauTage" min="0" step="0.5" placeholder="0">
+                </div>
             </div>
 
             <div class="button-group">

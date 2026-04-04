@@ -624,6 +624,82 @@ select:disabled {
     .graph-label, .graph-xlabel { fill: var(--label-dark); }
 }
 
+/* ── Workdays / Holidays / Abbau group ───────────────── */
+.workdays-group {
+    border: 1.5px solid var(--border-light);
+    border-radius: 12px;
+    padding: 16px 16px 4px;
+    margin-bottom: 20px;
+    background: rgba(102, 181, 255, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+    .workdays-group {
+        border-color: var(--border-dark);
+        background: rgba(102, 181, 255, 0.06);
+    }
+}
+
+.workdays-group-label {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 20px;
+    margin-top: -4px;
+}
+
+.workdays-group .input-group:last-child {
+    margin-bottom: 12px;
+}
+
+.holidays-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+}
+
+.holidays-row input[type="number"] {
+    flex: 1;
+}
+
+.holidays-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--label-light);
+    cursor: pointer;
+    white-space: nowrap;
+    margin-bottom: 0;
+    padding: 0 16px;
+    border: 2px solid var(--border-light);
+    border-radius: 12px;
+    background: var(--input-bg-light);
+    transition: border-color 0.2s ease, background 0.2s ease;
+    user-select: none;
+}
+
+.holidays-checkbox-label:hover {
+    border-color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+    .holidays-checkbox-label {
+        color: var(--label-dark);
+        border-color: var(--border-dark);
+        background: var(--input-bg-dark);
+    }
+}
+
+.holidays-checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+}
+
 /* ── Responsive adjustments ──────────────────────────── */
 @media (max-width: 600px) {
     body {
