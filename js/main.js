@@ -302,9 +302,9 @@ function renderHistory(history) {
 
     let html = `
         <div class="history-section">
-            <div class="history-total">
+            <!-- <div class="history-total">
                 Gesamt: <span class="${totalCls}">${totalSign}${totalD.hours}h&nbsp;${totalD.minutes}min</span>
-            </div>
+            </div> -->
             <div class="history-months">`;
 
     sortedGroups.forEach(group => {
